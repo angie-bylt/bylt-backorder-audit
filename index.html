@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Backorder Audit · BYLT</title>
+<title>BYLT Backorder Reconciliation</title>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <style>
@@ -72,7 +72,7 @@ details ul{margin:8px 0 0;padding-left:18px;font-size:13px}
 <header class="row" style="align-items:flex-end">
   <div>
     <p class="eyebrow">BYLT · TEXAS DC 810–813</p>
-    <h1>Backorder Audit</h1>
+    <h1>BYLT Backorder Reconciliation</h1>
     <p class="muted" style="font-size:15px">Is it a true backorder, or does NetSuite need inventory moved or adjusted?</p>
   </div>
   <div style="text-align:right"><p class="muted" id="stamp">No audit run yet</p><p class="muted" style="margin-top:4px"><a href="/logout">Sign out</a></p></div>
@@ -457,7 +457,7 @@ function exportBucket(key) {
   const head = ['List', 'Sales Order', 'Internal ID', 'Shopify #', 'Order Date', 'SKU', 'Qty', 'Shipped', 'Tracking', 'Move From', '810 Avail', '811 Avail', '812 Avail', '813 Avail', 'Stock', 'Then / Why'];
   const rows = [head, ...lines.map((l) => [name, l.so, l.id, l.po, l.date, l.sku, l.q, l.shipDate || '', l.track || '', l.from || '', l.a810, l.a811, l.a812, l.a813, l.stock || '', l.prep || l.why || ''])];
   const blob = new Blob([csv(rows)], {type: 'text/csv'}); const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = `Backorder Audit - ${name} - ${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+  a.href = URL.createObjectURL(blob); a.download = `Backorder Reconciliation - ${name} - ${new Date().toISOString().slice(0, 10)}.csv`; a.click();
 }
 
 // ---------- click a column header to sort ----------
