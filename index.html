@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Backorder Audit · BYLT</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#F6F6F4;font-family:Inter,system-ui,sans-serif;color:#1A1A18}
+a{color:#1F4E8C}a:hover{color:#163A69}
+.wrap{max-width:1180px;margin:0 auto;padding:40px 24px 64px;display:flex;flex-direction:column;gap:28px}
+.eyebrow{margin:0;font-size:12px;font-weight:500;color:#55554F;letter-spacing:.04em}
+h1{margin:4px 0;font-size:34px;font-weight:600;letter-spacing:-.02em}
+h2{margin:0;font-size:17px;font-weight:600}
+h3{margin:0;font-size:16px;font-weight:600}
+.muted{margin:0;font-size:13px;color:#55554F}
+.card{background:#fff;border:1px solid #E2E2DE;border-radius:12px;padding:24px;display:flex;flex-direction:column;gap:16px}
+.row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
+.drops{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}
+.drop{border:1.5px dashed #C9C9C3;border-radius:10px;padding:18px;display:flex;flex-direction:column;gap:6px;cursor:pointer;min-height:110px}
+.drop:hover,.drop.over{border-color:#1F4E8C;background:#F4F7FB}
+.drop b{font-size:14px;font-weight:500}
+.drop input{display:none}
+.st{font-size:13px;font-weight:500;color:#8A4B08}
+.st.ok{color:#1E6B3A}.st.err{color:#A32D2D}
+.btn{font:inherit;font-size:14px;font-weight:500;background:#1F4E8C;color:#fff;border:none;border-radius:8px;padding:12px 20px;cursor:pointer;min-height:44px}
+.btn:disabled{background:#A9B6C8;cursor:not-allowed}
+.link{font:inherit;font-size:14px;font-weight:500;background:none;border:none;color:#1F4E8C;cursor:pointer;padding:6px 0;text-decoration:underline}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.tile{border-radius:12px;padding:18px;display:flex;flex-direction:column;gap:4px;border:1px solid}
+.tile .n{font-size:32px;font-weight:600}.tile .n small{font-size:15px;font-weight:500}
+.tile span{font-size:13px}
+.k-move{background:#FFF7EC;border-color:#F0D4AE;color:#7A4206}.k-move .n{color:#4A2803}
+.k-adj{background:#F3F0FB;border-color:#D7CEF0;color:#4B3A8A}.k-adj .n{color:#2D2260}
+.k-ful{background:#EEF6F0;border-color:#C6E0CD;color:#22603A}.k-ful .n{color:#123E22}
+.k-bo{background:#FDF0EF;border-color:#F1CBC7;color:#8A2B22}.k-bo .n{color:#5A1A14}
+.k-wait{background:#fff;border-color:#E2E2DE;color:#55554F}.k-wait .n{color:#1A1A18}
+section.res{display:flex;flex-direction:column;gap:12px}
+.scroll{overflow-x:auto}
+table{width:100%;min-width:760px;border-collapse:separate;border-spacing:0;overflow:clip;border:1px solid #E2E2DE;border-radius:10px;background:#fff;font-size:14px}
+th,td{padding:10px 14px;border-bottom:1px solid #ECECE8;text-align:left;vertical-align:top}
+thead th{background:#FAFAF8;font-weight:500;color:#55554F;font-size:12px}
+tbody tr:last-child td,tbody tr:last-child th{border-bottom:none}
+tfoot th,tfoot td{background:#FAFAF8;font-weight:600;border-top:1px solid #D9D9D3;border-bottom:none}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+details summary{cursor:pointer;color:#1F4E8C;font-weight:500}
+details ul{margin:8px 0 0;padding-left:18px;font-size:13px}
+.hidden{display:none!important}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #E2E2DE}
+.tab{font:inherit;font-size:15px;font-weight:500;background:none;border:none;border-bottom:2px solid transparent;padding:10px 16px;color:#55554F;cursor:pointer;margin-bottom:-1px}
+.tab[aria-selected=true]{color:#1A1A18;border-bottom-color:#1F4E8C}
+.tabn{display:inline-block;min-width:22px;padding:1px 7px;margin-left:6px;border-radius:10px;background:#EEEEEA;font-size:12px;color:#55554F}
+.tabpane{display:flex;flex-direction:column;gap:28px}
+#results thead th{cursor:pointer;user-select:none;white-space:nowrap}
+#results thead th:hover{color:#1A1A18}
+#results thead th[data-dir=asc]::after{content:' ▲';font-size:10px}
+#results thead th[data-dir=desc]::after{content:' ▼';font-size:10px}
+.guide{display:flex;flex-direction:column;gap:6px;margin:2px 0 4px;font-size:13px;color:#55554F}
+.guide a{font-weight:500}
+.range{margin-left:6px;padding:2px 8px;border-radius:6px;background:#EEF3FA;color:#163A69;font-weight:500}
+.results{display:flex;flex-direction:column;gap:28px}
+.note{font-size:13px;color:#55554F;background:#fff;border:1px solid #E2E2DE;border-radius:10px;padding:14px 16px}
+.note code{font-size:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="row" style="align-items:flex-end">
+  <div>
+    <p class="eyebrow">BYLT · TEXAS DC 810–813</p>
+    <h1>Backorder Audit</h1>
+    <p class="muted" style="font-size:15px">Is it a true backorder, or does NetSuite need inventory moved or adjusted?</p>
+  </div>
+  <div style="text-align:right"><p class="muted" id="stamp">No audit run yet</p><p class="muted" style="margin-top:4px"><a href="/logout">Sign out</a></p></div>
+</header>
+
+<div class="card">
+  <div class="row">
+    <h2>1. Upload files</h2>
+    <p class="muted">Shipments are saved for the whole team. NetSuite files are used for this run only. Nothing connects to NetSuite or Avectous.</p>
+  </div>
+  <div class="drops">
+    <label class="drop" id="d-ship">
+      <b>Avectous Shipment Details</b>
+      <div class="guide">
+        <span>BYLT Specific → Shipment Details</span>
+        <span>Record Date <span id="ship-range" class="range">—</span></span>
+      </div>
+      <span class="st" id="s-ship">Checking saved shipments…</span>
+      <input type="file" id="f-ship" accept=".xlsx,.xls,.csv" multiple>
+    </label>
+    <label class="drop" id="d-lines">
+      <b>NetSuite: backordered lines</b>
+      <div class="guide">
+        <a href="https://11170298.app.netsuite.com/app/common/search/searchresults.nl?searchid=6349" target="_blank" rel="noopener">Open report ↗</a>
+      </div>
+      <span class="st" id="s-lines">Drop export here</span>
+      <input type="file" id="f-lines" accept=".csv,.xlsx,.xls" multiple>
+    </label>
+    <label class="drop" id="d-stock">
+      <b>NetSuite: 810–813 stock</b>
+      <div class="guide">
+        <a href="https://11170298.app.netsuite.com/app/common/search/searchresults.nl?searchid=6350" target="_blank" rel="noopener">Open report ↗</a>
+      </div>
+      <span class="st" id="s-stock">Drop export here</span>
+      <input type="file" id="f-stock" accept=".csv,.xlsx,.xls" multiple>
+    </label>
+  </div>
+  <p class="muted">Tip: drop all your files on any box at once. The page sorts them by type.</p>
+  <div class="row" style="justify-content:flex-start">
+    <button class="btn" id="run" disabled>Run audit</button>
+    <span class="muted" id="runmsg"></span>
+  </div>
+</div>
+
+<div id="results" class="results hidden">
+  <section class="res">
+    <h2>2. Results</h2>
+    <div class="tabs" role="tablist">
+      <button type="button" class="tab" role="tab" data-tab="plan" aria-selected="true">Planning <span class="tabn" id="n-plan"></span></button>
+      <button type="button" class="tab" role="tab" data-tab="itcx" aria-selected="false">IT / CX <span class="tabn" id="n-itcx"></span></button>
+    </div>
+  </section>
+
+  <div class="tabpane" id="pane-plan">
+  <div class="tiles" id="tiles-plan"></div>
+  <section class="res">
+    <div class="row"><h3>1. Move 811 / 812 / 813 → 810 (do first)</h3><button class="link" data-exp="move">Export CSV</button></div>
+    <p class="muted">Avectous shipped these items, but 810 doesn't have enough stock in NetSuite to fulfill them. One transfer per SKU and “From” location (811 first, then 812, then 813), memo “Shipped by Avectous, NS 810 short”.</p>
+    <div class="scroll" id="t-move"></div>
+  </section>
+
+  <section class="res">
+    <div class="row"><h3>2. Not enough stock in 810–813: adjust in at 810</h3><button class="link" data-exp="adj">Export CSV</button></div>
+    <p class="muted">Avectous shipped these, and NetSuite doesn’t have enough at 810, 811, 812 or 813, even after the moves in list 1.</p>
+    <div class="scroll" id="t-adj"></div>
+  </section>
+
+  </div>
+
+  <div class="tabpane hidden" id="pane-itcx">
+  <div class="tiles" id="tiles-itcx"></div>
+  <section class="res">
+    <div class="row"><h3>3. Shipped in Avectous, not fulfilled in NetSuite</h3><button class="link" data-exp="shipped">Export CSV</button></div>
+    <p class="muted">Once steps 1 and 2 are done, 810 has the stock. Reopen or unfreeze each line, then fulfill. “Stock” shows which step covers it.</p>
+    <div class="scroll" id="t-shipped"></div>
+  </section>
+
+  <section class="res">
+    <div class="row"><h3>4. Genuine backorders (not sent to Avectous)</h3><button class="link" data-exp="bo">Export CSV for CX</button></div>
+    <p class="muted">NetSuite held these back because there was no stock. They never went to Avectous.</p>
+    <div class="scroll" id="t-bo"></div>
+  </section>
+  </div>
+
+</div>
+
+<div class="note">
+  <b>How it decides.</b> Each backordered NetSuite line is matched to Avectous shipments by Shopify order # and SKU.
+  Item shipped → list 3. If 810 doesn't have enough stock to fulfill it, the shortfall goes to list 1 (move from 811, then 812, then 813) or list 2 (adjust in, when none of them has stock).
+  No WMS Export Date → list 4. Lines still at Avectous that haven't shipped, or shipped without the item, are left out (Avectous's own report covers them).
+</div>
+
+</div>
+
+<script>
+// ---------- helpers ----------
+const AV = ['a810', 'a811', 'a812', 'a813'];
+const FROM = ['811', '812', '813'];
+const $ = (id) => document.getElementById(id);
+const normOrder = (v) => String(v ?? '').trim().replace(/^#/, '').toUpperCase();
+const normSku = (v) => { let s = String(v ?? '').trim(); if (s.includes(' : ')) s = s.split(' : ').pop(); return s.trim().toUpperCase(); };
+const num = (v) => { if (v == null || v === '') return 0; if (typeof v === 'number') return v; const n = parseFloat(String(v).replace(/,/g, '')); return isNaN(n) ? 0 : n; };
+const ymd = (v) => { if (!v) return ''; if (v instanceof Date) return v.toISOString().slice(0, 10); const d = new Date(v); return isNaN(d) ? String(v) : d.toISOString().slice(0, 10); };
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const md = (d) => { const [y, m, dd] = d.split('-').map(Number); return new Date(y, m - 1, dd).toLocaleDateString('en-US', {month: 'short', day: 'numeric'}); };
+const fmt = (n) => Number(n).toLocaleString();
+
+function findCol(header, names) {
+  const h = header.map((x) => String(x ?? '').trim().toLowerCase());
+  for (const n of names) { const i = h.indexOf(n.toLowerCase()); if (i >= 0) return i; }
+  for (const n of names) { const i = h.findIndex((x) => x.includes(n.toLowerCase())); if (i >= 0) return i; }
+  return -1;
+}
+async function readRows(file) {
+  const buf = await file.arrayBuffer();
+  const wb = XLSX.read(buf, {type: 'array', cellDates: true});
+  const ws = wb.Sheets[wb.SheetNames[0]];
+  return XLSX.utils.sheet_to_json(ws, {header: 1, raw: true, defval: null});
+}
+
+// ---------- shared shipment storage (Netlify Blobs via /api/ship) ----------
+async function api(url, opts) {
+  const r = await fetch(url, Object.assign({credentials: 'same-origin', cache: 'no-store'}, opts || {}));
+  if (r.status === 401) { location.reload(); throw new Error('Signed out'); }
+  if (!r.ok) throw new Error('Server error ' + r.status);
+  return r.json();
+}
+async function putShipments(rows, onProgress) {
+  const byDay = new Map();
+  for (const r of rows) { const d = r.d || 'nodate'; (byDay.get(d) || byDay.set(d, []).get(d)).push([r.k, r.o, r.s, r.q, r.d, r.t]); }
+  let added = 0, done = 0;
+  for (const [day, list] of byDay) {
+    for (let i = 0; i < list.length; i += 15000) added += (await api('/api/ship', {method: 'POST', headers: {'content-type': 'application/json'}, body: JSON.stringify({day, rows: list.slice(i, i + 15000)})})).added;
+    done++; if (onProgress) onProgress(done, byDay.size);
+  }
+  return added;
+}
+// Each browser keeps a copy of every ship date and downloads only dates that changed.
+let cdbp;
+function cdb() {
+  if (!cdbp) cdbp = new Promise((res, rej) => {
+    const r = indexedDB.open('bylt-bo-audit-cache', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('days', {keyPath: 'day'});
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+  return cdbp;
+}
+async function cacheAll() {
+  try { const d = await cdb(); return await new Promise((res) => { const q = d.transaction('days').objectStore('days').getAll(); q.onsuccess = () => res(q.result); q.onerror = () => res([]); }); } catch (e) { return []; }
+}
+async function cachePut(rec) { try { const d = await cdb(); d.transaction('days', 'readwrite').objectStore('days').put(rec); } catch (e) {} }
+async function cacheDel(day) { try { const d = await cdb(); d.transaction('days', 'readwrite').objectStore('days').delete(day); } catch (e) {} }
+async function allShipments() {
+  const {days} = await api('/api/ship');
+  const cached = new Map((await cacheAll()).map((c) => [c.day, c]));
+  for (const day of cached.keys()) if (!days.some((x) => x.day === day)) cacheDel(day);
+  const todo = days.filter((x) => !cached.has(x.day) || cached.get(x.day).etag !== x.etag);
+  let i = 0, done = 0;
+  async function worker() {
+    while (i < todo.length) {
+      const {day} = todo[i++];
+      const got = await api('/api/ship?day=' + encodeURIComponent(day));
+      const rec = {day, etag: got.etag, rows: got.rows}; cached.set(day, rec); await cachePut(rec);
+      done++; if (todo.length > 3) $('s-ship').textContent = `Loading saved shipments… ${done} of ${todo.length} days`;
+    }
+  }
+  await Promise.all(Array.from({length: 6}, worker));
+  const out = [];
+  for (const {day} of days) for (const r of (cached.get(day) || {rows: []}).rows) out.push({k: r[0], o: r[1], s: r[2], q: r[3], d: r[4], t: r[5]});
+  return out;
+}
+
+// ---------- state ----------
+let SHIP = []; let LINES = null; let STOCK = null; let LAST = null;
+
+async function refreshShipStatus() {
+  try { $('s-ship').textContent = 'Loading saved shipments…'; SHIP = await allShipments(); }
+  catch (e) { $('s-ship').className = 'st err'; $('s-ship').textContent = 'Could not load saved shipments (' + e.message + ')'; SHIP = []; updateRun(); return; }
+  const el = $('s-ship');
+  const t1 = new Date(); t1.setDate(t1.getDate() + 1); const today = t1.toLocaleDateString('en-CA');
+  if (!SHIP.length) { el.className = 'st'; el.textContent = 'Drop files here'; $('ship-range').textContent = `Nov 1 – ${md(today)}`; }
+  else {
+    let mn = '9999', mx = '0000';
+    for (const s of SHIP) { if (s.d && s.d < mn) mn = s.d; if (s.d && s.d > mx) mx = s.d; }
+    el.className = 'st ok'; el.textContent = `✓ Saved through ${md(mx)}`;
+    $('ship-range').textContent = `${md(mx)} – ${md(today)}`;
+  }
+  updateRun();
+}
+function updateRun() { $('run').disabled = !(SHIP.length && LINES && STOCK); }
+
+// ---------- loaders ----------
+async function loadShipRows(f, rows) {
+  const el = $('s-ship'); el.className = 'st';
+  {
+    const h = rows[0] || [];
+    const c = {
+      o: findCol(h, ['ChannelOrderNumber', 'OrderNumber']), o2: findCol(h, ['OrderNumber']),
+      s: findCol(h, ['ProductId', 'SKU']), q: findCol(h, ['Quantity']), d: findCol(h, ['RecordDate', 'ShipDate']),
+      t: findCol(h, ['TrackingNo', 'Tracking']), id: findCol(h, ['ShipmentId', 'Id']), ln: findCol(h, ['Line']),
+      lp: findCol(h, ['LP']), ch: findCol(h, ['Channel'])
+    };
+    if (c.o < 0 || c.s < 0 || c.q < 0) { el.className = 'st err'; el.textContent = `${f.name}: missing OrderNumber / ProductId / Quantity columns`; return; }
+    const out = [];
+    for (let i = 1; i < rows.length; i++) {
+      const r = rows[i]; if (!r || r[c.s] == null) continue;
+      if (c.ch >= 0 && String(r[c.ch] ?? '').startsWith('800')) continue;
+      const o = normOrder(r[c.o] ?? r[c.o2]); const s = normSku(r[c.s]); if (!o || !s) continue;
+      const k = [o, s, c.id >= 0 ? r[c.id] : '', c.ln >= 0 ? r[c.ln] : '', c.lp >= 0 ? r[c.lp] : '', c.t >= 0 ? r[c.t] : ''].join('|');
+      out.push({k, o, s, q: num(r[c.q]), d: c.d >= 0 ? ymd(r[c.d]) : '', t: c.t >= 0 ? String(r[c.t] ?? '') : ''});
+    }
+    el.textContent = `Saving ${fmt(out.length)} lines from ${f.name}…`;
+    try {
+      const added = await putShipments(out, (n, t) => { el.textContent = `Saving ${f.name}… day ${n} of ${t}`; });
+      el.textContent = `${f.name}: ${fmt(added)} new lines saved`;
+    } catch (e) { el.className = 'st err'; el.textContent = `${f.name}: could not save (${e.message})`; }
+  }
+}
+
+function loadLines(f, rows, append) {
+  const el = $('s-lines'); el.className = 'st';
+  const h = rows[0] || [];
+  const c = {
+    id: findCol(h, ['Internal ID']), so: findCol(h, ['Document Number']), po: findCol(h, ['PO/Check Number', 'Shopify Order #', 'PO #', 'Shopify']),
+    dt: findCol(h, ['Date']), st: findCol(h, ['Status']), wms: findCol(h, ['WMS Export Date']), it: findCol(h, ['Item', 'SKU']),
+    fr: findCol(h, ['Frozen Backorder', 'Frozen']), ws: findCol(h, ['WMS Status']), ity: (() => { const x = h.map((v) => String(v ?? '').trim().toLowerCase()); const i = x.findIndex((v) => v === 'item : type' || v === 'item type'); return i; })(), q: findCol(h, ['Unfulfilled Qty', 'Backorder Qty', 'Formula (Numeric)'])
+  };
+  const miss = Object.entries({'PO/Check Number': c.po, 'Item': c.it, 'WMS Export Date': c.wms, 'Unfulfilled Qty': c.q}).filter(([, v]) => v < 0).map(([k]) => k);
+  if (miss.length) { el.className = 'st err'; el.textContent = 'Missing columns: ' + miss.join(', ') + ' (or Shopify Order #, SKU, Backorder Qty)'; LINES = null; updateRun(); return; }
+  if (!append || !LINES) LINES = [];
+  let skipped = 0;
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i]; if (!r || r[c.it] == null) continue;
+    const q = num(r[c.q]); if (q <= 0) continue;
+    if (c.ws >= 0 && /cancel|pending approval/i.test(String(r[c.ws] ?? ''))) { skipped++; continue; }
+    const fr = c.fr >= 0 ? String(r[c.fr] ?? '').trim().toLowerCase() : '';
+    LINES.push({
+      id: c.id >= 0 ? r[c.id] : '', so: c.so >= 0 ? String(r[c.so] ?? '') : '', po: String(r[c.po] ?? '').trim(), o: normOrder(r[c.po]),
+      date: c.dt >= 0 ? ymd(r[c.dt]) : '', status: c.st >= 0 ? String(r[c.st] ?? '') : '', wms: ymd(r[c.wms]), sku: normSku(r[c.it]), q,
+      frozen: ['yes', 't', 'true', '✓', 'x'].includes(fr),
+      itype: c.ity >= 0 ? String(r[c.ity] ?? '') : ''
+    });
+  }
+  el.className = 'st ok'; el.textContent = `✓ ${fmt(LINES.length)} lines` + (append ? ' (combined)' : ` from ${f.name}`) + (skipped ? ` · ${fmt(skipped)} cancelled at Avectous, skipped` : '') ; updateRun();
+}
+
+function loadStock(f, rows, append) {
+  const el = $('s-stock'); el.className = 'st';
+  const h = rows[0] || [];
+  const c = { n: findCol(h, ['Name', 'Item']), loc: findCol(h, ['Inventory Location', 'Location']), av: findCol(h, ['Location Available', 'Available']), oh: findCol(h, ['Location On Hand', 'On Hand']) };
+  if (c.n < 0 || c.loc < 0 || c.av < 0) { el.className = 'st err'; el.textContent = 'Missing columns: Name / Inventory Location / Location Available'; STOCK = null; updateRun(); return; }
+  if (!append || !STOCK) STOCK = {};
+  for (let i = 1; i < rows.length; i++) {
+    const r = rows[i]; if (!r || r[c.n] == null) continue;
+    const sku = normSku(r[c.n]); const loc = String(r[c.loc] ?? '').trim();
+    const s = STOCK[sku] || (STOCK[sku] = {a810: 0, a811: 0, a812: 0, a813: 0, oh810: 0});
+    if (loc.startsWith('810') || loc === '431') { s.a810 = num(r[c.av]); if (c.oh >= 0) s.oh810 = num(r[c.oh]); }
+    else if (loc.startsWith('811') || loc === '437') s.a811 = num(r[c.av]);
+    else if (loc.startsWith('812') || loc === '438') s.a812 = num(r[c.av]);
+    else if (loc.startsWith('813') || loc === '439') s.a813 = num(r[c.av]);
+  }
+  el.className = 'st ok'; el.textContent = `✓ ${fmt(Object.keys(STOCK).length)} SKUs` + (append ? ' (combined)' : ` from ${f.name}`); updateRun();
+}
+
+// ---------- route any file to the right loader by its columns ----------
+function kindOf(h) {
+  const x = h.map((v) => String(v ?? '').trim().toLowerCase());
+  if (x.includes('productid')) return 'ship';
+  if (x.some((v) => v === 'location available' || v === 'location on hand')) return 'stock';
+  if (x.some((v) => v === 'backorder qty' || v === 'unfulfilled qty' || v === 'wms export date')) return 'lines';
+  return null;
+}
+async function handleFiles(files) {
+  const seen = {lines: 0, stock: 0, ship: 0}; const bad = [];
+  for (const f of files) {
+    const rows = await readRows(f); const k = kindOf(rows[0] || []);
+    if (!k) { bad.push(f.name); continue; }
+    if (k === 'ship') await loadShipRows(f, rows);
+    if (k === 'lines') loadLines(f, rows, seen.lines > 0);
+    if (k === 'stock') loadStock(f, rows, seen.stock > 0);
+    seen[k]++;
+  }
+  if (seen.ship) await refreshShipStatus();
+  if (bad.length) $('runmsg').textContent = 'Not recognized: ' + bad.join(', ');
+  else $('runmsg').textContent = '';
+}
+
+// ---------- audit ----------
+function runAudit() {
+  const shipBy = new Map(); const ordersShipped = new Map();
+  for (const sh of SHIP) {
+    const k = sh.o + '|' + sh.s; const e = shipBy.get(k) || {q: 0, d: '', t: ''};
+    e.q += sh.q; if (sh.d > e.d) { e.d = sh.d; e.t = sh.t; } shipBy.set(k, e);
+    const od = ordersShipped.get(sh.o); if (!od || sh.d > od) ordersShipped.set(sh.o, sh.d);
+  }
+  const shipped = [], bo = [], short = [], wait = []; let repClosed = 0;
+  for (const l of LINES) {
+    const isKit = l.itype ? /kit/i.test(l.itype) : !STOCK[l.sku];
+    if (/closed/i.test(l.status) && !l.wms && !isKit) { repClosed++; continue; }
+    const st = STOCK[l.sku] || {};
+    for (const k of AV) l[k] = st[k] || 0;
+    if (!l.wms) { l.why = 'Not sent to Avectous'; bo.push(l); continue; }
+    const sh = shipBy.get(l.o + '|' + l.sku);
+    if (sh && sh.q > 0) { l.shipDate = sh.d; l.track = sh.t; shipped.push(l); }
+    else if (ordersShipped.has(l.o)) { l.why = `Order shipped ${ordersShipped.get(l.o)} without this item`; short.push(l); }
+    else { l.why = `At Avectous since ${l.wms}`; wait.push(l); }
+  }
+  // decide what each shipped line needs, oldest first, per SKU
+  shipped.sort((a, b) => a.sku.localeCompare(b.sku) || (a.shipDate || '').localeCompare(b.shipDate || ''));
+  const left = {}; const moveBy = new Map(); const adjBy = new Map();
+  const avOf = (l) => { const o = {}; for (const k of AV) o[k] = l[k]; return o; };
+  for (const l of shipped) {
+    const L = left[l.sku] || (left[l.sku] = Object.fromEntries(AV.map((k) => [k, Math.max(l[k], 0)])));
+    let need = l.q; const use810 = Math.min(need, L.a810); L.a810 -= use810; need -= use810;
+    const moves = [];
+    for (const src of FROM) { const u = Math.min(need, L['a' + src]); if (u > 0) { L['a' + src] -= u; need -= u; moves.push([src, u]); } }
+    l.prep = /closed/i.test(l.status) ? 'Reopen line, then fulfill' : (l.frozen ? 'Unfreeze, then fulfill' : 'Unfreeze or reopen line, then fulfill');
+    const mv = moves.map(([src, u]) => `move ${u} from ${src}`).join(', ');
+    l.stock = need ? (mv ? `Step 1 (${mv}) + step 2 (adjust ${need})` : `Step 2 (adjust ${need})`) : (mv ? `Step 1 (${mv})` : '810 has stock');
+    l.action = l.stock + ' → ' + l.prep;
+    for (const [src, u] of moves) { const key = l.sku + '|' + src; const m = moveBy.get(key) || {sku: l.sku, from: src, ...avOf(l), units: 0, lines: []}; m.units += u; m.lines.push(l); moveBy.set(key, m); }
+    if (need) { const m = adjBy.get(l.sku) || {sku: l.sku, ...avOf(l), units: 0, lines: []}; m.units += need; m.lines.push(l); adjBy.set(l.sku, m); }
+  }
+  const byUnits = (a, b) => (a.from || '').localeCompare(b.from || '') || b.units - a.units || a.sku.localeCompare(b.sku);
+  const byDate = (a, b) => a.sku.localeCompare(b.sku) || a.date.localeCompare(b.date);
+  LAST = {repClosed, shipped, move: [...moveBy.values()].sort(byUnits), adj: [...adjBy.values()].sort(byUnits), bo: bo.sort(byDate), short: short.sort(byDate), wait: wait.sort(byDate)};
+  render();
+}
+
+// ---------- render ----------
+function soLink(l) { return l.id ? `<a href="https://11170298.app.netsuite.com/app/accounting/transactions/salesord.nl?id=${encodeURIComponent(l.id)}" target="_blank" rel="noopener">${esc(l.so || l.id)}</a>` : esc(l.so); }
+function skuTable(list, label, withFrom) {
+  if (!list.length) return '<p class="muted">Nothing here.</p>';
+  const avH = AV.map((k) => `<th scope="col" class="num" style="width:8%">${k.slice(1)} avail</th>`).join('');
+  const avD = (r) => AV.map((k) => `<td class="num">${fmt(r[k])}</td>`).join('');
+  return `<table><thead><tr><th scope="col" style="width:20%">SKU</th>${withFrom ? '<th scope="col" style="width:7%">From</th>' : ''}<th scope="col" class="num" style="width:7%">Lines</th><th scope="col" class="num" style="width:11%">${label}</th>${avH}<th scope="col" style="width:20%">Orders</th></tr></thead><tbody>` +
+    list.map((r) => `<tr><th scope="row" style="font-weight:500">${esc(r.sku)}</th>${withFrom ? `<td style="font-weight:600">${esc(r.from)}</td>` : ''}<td class="num">${r.lines.length}</td><td class="num" style="font-weight:600">${fmt(r.units)}</td>${avD(r)}<td><details><summary>View ${r.lines.length} order${r.lines.length === 1 ? '' : 's'}</summary><ul>${r.lines.map((l) => `<li>${soLink(l)} · ${esc(l.po)} · qty ${fmt(l.q)}</li>`).join('')}</ul></details></td></tr>`).join('') +
+    `</tbody><tfoot><tr><th scope="row">Total · ${new Set(list.map((r) => r.sku)).size} SKU${new Set(list.map((r) => r.sku)).size === 1 ? '' : 's'}</th>${withFrom ? '<td><br></td>' : ''}<td class="num">${fmt(list.reduce((n, r) => n + r.lines.length, 0))}</td><td class="num">${fmt(list.reduce((n, r) => n + r.units, 0))}</td>${AV.map(() => '<td><br></td>').join('')}<td><br></td></tr></tfoot></table>`;
+}
+function shippedTable(list) {
+  if (!list.length) return '<p class="muted">Nothing here.</p>';
+  return `<table><thead><tr><th scope="col" style="width:11%">Sales order</th><th scope="col" style="width:13%">Shopify #</th><th scope="col" style="width:18%">SKU</th><th scope="col" class="num" style="width:6%">Qty</th><th scope="col" style="width:11%">Shipped</th><th scope="col" style="width:18%">Stock</th><th scope="col" style="width:23%">Then</th></tr></thead><tbody>` +
+    list.map((l) => `<tr><th scope="row" style="font-weight:500">${soLink(l)}</th><td>${esc(l.po)}</td><td>${esc(l.sku)}</td><td class="num">${fmt(l.q)}</td><td>${esc(l.shipDate)}</td><td>${esc(l.stock)}</td><td>${esc(l.prep)}</td></tr>`).join('') +
+    `</tbody><tfoot><tr><th scope="row">Total · ${fmt(list.length)} lines</th><td><br></td><td><br></td><td class="num">${fmt(list.reduce((n, l) => n + l.q, 0))}</td><td><br></td><td><br></td><td><br></td></tr></tfoot></table>`;
+}
+function lineTable(list) {
+  if (!list.length) return '<p class="muted">Nothing here.</p>';
+  return `<table><thead><tr><th scope="col" style="width:12%">Sales order</th><th scope="col" style="width:15%">Shopify #</th><th scope="col" style="width:11%">Order date</th><th scope="col" style="width:18%">SKU</th><th scope="col" class="num" style="width:6%">Qty</th><th scope="col" class="num" style="width:6%">810 avail</th><th scope="col" class="num" style="width:6%">811 avail</th><th scope="col" class="num" style="width:6%">812 avail</th><th scope="col" class="num" style="width:6%">813 avail</th><th scope="col" style="width:15%">Why</th></tr></thead><tbody>` +
+    list.map((l) => `<tr><th scope="row" style="font-weight:500">${soLink(l)}</th><td>${esc(l.po)}</td><td>${esc(l.date)}</td><td>${esc(l.sku)}</td><td class="num">${fmt(l.q)}</td>${AV.map((k) => `<td class="num">${fmt(l[k])}</td>`).join('')}<td>${esc(l.why)}${l.frozen ? ' · frozen' : ''}</td></tr>`).join('') +
+    `</tbody><tfoot><tr><th scope="row">Total · ${fmt(list.length)} lines</th><td><br></td><td><br></td><td><br></td><td class="num">${fmt(list.reduce((n, l) => n + l.q, 0))}</td>${AV.map(() => '<td><br></td>').join('')}<td><br></td></tr></tfoot></table>`;
+}
+function render() {
+  const R = LAST; const sum = (a) => a.reduce((n, r) => n + r.units, 0);
+  const tile = ([k, t, n, u, sub]) => `<div class="tile ${k}"><span style="font-weight:500">${t}</span><span class="n">${fmt(n)} <small>${u}</small></span><span>${sub}</span></div>`;
+  $('tiles-plan').innerHTML = [
+    ['k-move', '1. Move to 810', new Set(R.move.map((r) => r.sku)).size, 'SKUs', `${fmt(sum(R.move))} units to transfer`],
+    ['k-adj', '2. Adjust in at 810', R.adj.length, 'SKUs', `${fmt(sum(R.adj))} units to adjust in`]
+  ].map(tile).join('');
+  $('tiles-itcx').innerHTML = [
+    ['k-ful', '3. Shipped, not fulfilled', R.shipped.length, 'lines', 'Reopen or unfreeze, then fulfill'],
+    ['k-bo', '4. Genuine backorders', R.bo.length, 'lines', 'Not sent to Avectous']
+  ].map(tile).join('');
+  $('n-plan').textContent = fmt(new Set(R.move.map((r) => r.sku)).size + R.adj.length);
+  $('n-itcx').textContent = fmt(R.shipped.length + R.bo.length);
+  $('t-shipped').innerHTML = shippedTable(R.shipped);
+  $('t-move').innerHTML = skuTable(R.move, 'Units to move', true);
+  $('t-adj').innerHTML = skuTable(R.adj, 'Units to adjust');
+  $('t-bo').innerHTML = lineTable(R.bo);
+  $('runmsg').textContent = R.repClosed ? `${fmt(R.repClosed)} closed order line${R.repClosed === 1 ? '' : 's'} never sent to Avectous skipped (kits kept)` : '';
+  $('results').classList.remove('hidden');
+  let mx = ''; for (const x of SHIP) if (x.d > mx) mx = x.d;
+  $('stamp').innerHTML = `Shipments through <strong style="color:#1A1A18">${esc(mx)}</strong> · Audit run <strong style="color:#1A1A18">${new Date().toLocaleString()}</strong>`;
+}
+
+// ---------- export ----------
+function csv(rows) { return rows.map((r) => r.map((v) => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(',')).join('\n'); }
+function exportBucket(key) {
+  if (!LAST) return;
+  const name = {shipped: 'Shipped not fulfilled', move: 'Move to 810', adj: 'Adjust in at 810', bo: 'Genuine backorders', short: 'Shipped without item', wait: 'At Avectous not shipped'}[key];
+  let lines = [];
+  if (key === 'move' || key === 'adj') for (const r of LAST[key]) for (const l of r.lines) lines.push({...l, from: r.from || ''}); else lines = LAST[key];
+  const head = ['List', 'Sales Order', 'Internal ID', 'Shopify #', 'Order Date', 'SKU', 'Qty', 'Shipped', 'Tracking', 'Move From', '810 Avail', '811 Avail', '812 Avail', '813 Avail', 'Stock', 'Then / Why'];
+  const rows = [head, ...lines.map((l) => [name, l.so, l.id, l.po, l.date, l.sku, l.q, l.shipDate || '', l.track || '', l.from || '', l.a810, l.a811, l.a812, l.a813, l.stock || '', l.prep || l.why || ''])];
+  const blob = new Blob([csv(rows)], {type: 'text/csv'}); const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = `Backorder Audit - ${name} - ${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+}
+
+// ---------- click a column header to sort ----------
+function cellKey(td) {
+  const t = (td.querySelector('summary') ? td.querySelector('summary').textContent : td.textContent).trim();
+  const n = t.replace(/,/g, '');
+  return /^-?\d+(\.\d+)?$/.test(n) ? {n: parseFloat(n)} : {t: t.toLowerCase()};
+}
+document.addEventListener('click', (e) => {
+  const th = e.target.closest('#results thead th'); if (!th) return;
+  const table = th.closest('table'); const tb = table.tBodies[0]; if (!tb) return;
+  const idx = [...th.parentNode.children].indexOf(th);
+  const dir = th.dataset.dir === 'asc' ? 'desc' : 'asc';
+  th.parentNode.querySelectorAll('th').forEach((x) => delete x.dataset.dir); th.dataset.dir = dir;
+  const rows = [...tb.rows];
+  rows.sort((a, b) => {
+    const x = cellKey(a.cells[idx]), y = cellKey(b.cells[idx]);
+    let r = (x.n !== undefined && y.n !== undefined) ? x.n - y.n : String(x.t ?? x.n).localeCompare(String(y.t ?? y.n), undefined, {numeric: true});
+    return dir === 'asc' ? r : -r;
+  });
+  rows.forEach((r) => tb.appendChild(r));
+});
+
+// ---------- tabs ----------
+function showTab(id) {
+  document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', b.dataset.tab === id ? 'true' : 'false'));
+  document.querySelectorAll('.tabpane').forEach((p) => p.classList.toggle('hidden', p.id !== 'pane-' + id));
+  try { history.replaceState(null, '', '#' + id); } catch (e) {}
+}
+document.querySelectorAll('.tab').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+if (location.hash === '#itcx') showTab('itcx');
+
+// ---------- wiring ----------
+function wireDrop(dropId, inputId, fn) {
+  const d = $(dropId), inp = $(inputId);
+  inp.addEventListener('change', () => { if (inp.files.length) fn(inp.files); inp.value = ''; });
+  d.addEventListener('dragover', (e) => { e.preventDefault(); d.classList.add('over'); });
+  d.addEventListener('dragleave', () => d.classList.remove('over'));
+  d.addEventListener('drop', (e) => { e.preventDefault(); d.classList.remove('over'); if (e.dataTransfer.files.length) fn(e.dataTransfer.files); });
+}
+const safe = (fn, el) => async (files) => { try { await fn(files); } catch (err) { $(el).className = 'st err'; $(el).textContent = 'Could not read file: ' + err.message; } };
+wireDrop('d-ship', 'f-ship', safe((fs) => handleFiles([...fs]), 's-ship'));
+wireDrop('d-lines', 'f-lines', safe((fs) => handleFiles([...fs]), 's-lines'));
+wireDrop('d-stock', 'f-stock', safe((fs) => handleFiles([...fs]), 's-stock'));
+$('run').addEventListener('click', () => { $('runmsg').textContent = 'Running…'; setTimeout(() => { runAudit(); $('runmsg').textContent = ''; $('results').scrollIntoView({behavior: 'smooth'}); }, 20); });
+document.querySelectorAll('[data-exp]').forEach((b) => b.addEventListener('click', () => exportBucket(b.dataset.exp)));
+refreshShipStatus();
+</script>
+</body>
+</html>

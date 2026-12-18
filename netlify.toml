@@ -1,0 +1,10 @@
+[build]
+  publish = "."
+  command = "echo no build"
+
+[functions]
+  directory = "netlify/functions"
+
+[[edge_functions]]
+  function = "auth"
+  path = "/*"
