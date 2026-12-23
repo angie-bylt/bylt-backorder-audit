@@ -414,9 +414,9 @@ function skuTable(list, label, withFrom) {
 }
 function shippedTable(list) {
   if (!list.length) return '<p class="muted">Nothing here.</p>';
-  return `<table><thead><tr><th scope="col" style="width:11%">Sales order</th><th scope="col" style="width:13%">Shopify #</th><th scope="col" style="width:18%">SKU</th><th scope="col" class="num" style="width:6%">Qty</th><th scope="col" style="width:11%">Shipped</th><th scope="col" style="width:18%">Stock</th><th scope="col" style="width:23%">Then</th></tr></thead><tbody>` +
-    list.map((l) => `<tr><th scope="row" style="font-weight:500">${soLink(l)}</th><td>${esc(l.po)}</td><td>${esc(l.sku)}</td><td class="num">${fmt(l.q)}</td><td>${esc(l.shipDate)}</td><td>${esc(l.stock)}</td><td>${esc(l.prep)}</td></tr>`).join('') +
-    `</tbody><tfoot><tr><th scope="row">Total · ${fmt(list.length)} lines</th><td><br></td><td><br></td><td class="num">${fmt(list.reduce((n, l) => n + l.q, 0))}</td><td><br></td><td><br></td><td><br></td></tr></tfoot></table>`;
+  return `<table><thead><tr><th scope="col" style="width:11%">Sales order</th><th scope="col" style="width:13%">Shopify #</th><th scope="col" style="width:18%">SKU</th><th scope="col" class="num" style="width:6%">Qty</th><th scope="col" style="width:9%">Shipped</th><th scope="col" style="width:16%">Tracking</th><th scope="col" style="width:14%">Stock</th><th scope="col" style="width:17%">Then</th></tr></thead><tbody>` +
+    list.map((l) => `<tr><th scope="row" style="font-weight:500">${soLink(l)}</th><td>${esc(l.po)}</td><td>${esc(l.sku)}</td><td class="num">${fmt(l.q)}</td><td>${esc(l.shipDate)}</td><td style="font-size:13px;word-break:break-all">${esc(l.track || '')}</td><td>${esc(l.stock)}</td><td>${esc(l.prep)}</td></tr>`).join('') +
+    `</tbody><tfoot><tr><th scope="row">Total · ${fmt(list.length)} lines</th><td><br></td><td><br></td><td class="num">${fmt(list.reduce((n, l) => n + l.q, 0))}</td><td><br></td><td><br></td><td><br></td><td><br></td></tr></tfoot></table>`;
 }
 function lineTable(list) {
   if (!list.length) return '<p class="muted">Nothing here.</p>';
